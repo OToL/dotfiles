@@ -144,12 +144,77 @@ M.setup = function()
         vim.cmd.redrawstatus()
     end
     vim.api.nvim_create_autocmd("DirChanged", { callback = refresh })
+    -- UBT keeps last_preset in memory only: persist it per project root in .udevrc.json, next to .unlrc.json
     local context = require("UBT.context")
-    local set = context.set
-    context.set = function(...)
-        local ok = set(...)
+    local get, set = context.get, context.set
+    local function udevrc()
+        local unlrc = vim.fs.find(".unlrc.json", { upward = true, path = vim.uv.cwd() })[1]
+        if not unlrc then return end
+        local path = vim.fs.dirname(unlrc) .. "/.udevrc.json"
+        local ok, data = pcall(function() return vim.json.decode(table.concat(vim.fn.readfile(path), "\n")) end)
+        return path, ok and data or {}
+    end
+    local function project_root() return require("UNL.finder").project.find_project_root(vim.uv.cwd()) end
+    context.get = function(key)
+        local value = get(key)
+        if value or key ~= "last_preset" then return value end
+        local _, data = udevrc()
+        return data and (data.last_preset or {})[project_root()]
+    end
+    context.set = function(key, value)
+        local ok = set(key, value)
+        local root = key == "last_preset" and project_root()
+        local path, data = udevrc()
+        if root and path then
+            data.last_preset = data.last_preset or {}
+            data.last_preset[root] = value
+            vim.fn.writefile(vim.split(vim.json.encode(data, { indent = "  ", sort_keys = true }), "\n"), path)
+        end
         refresh()
         return ok
+    end
+
+    -- compile DB pinned to the workspace's compile_db_preset (.unlrc.json) when set, independent of the
+    -- build preset (UBT saves any successful job's preset as last_preset, so put the previous one back);
+    -- otherwise the stock behaviour: last preset, else preset_target
+    local function gen_compile_db()
+        local preset = require("UNL.config").get("UBT").compile_db_preset
+        if not preset then
+            return require("UBT.api").gen_compile_db({})
+        end
+        local context = require("UBT.context")
+        local last = context.get("last_preset")
+        require("UBT.api").gen_compile_db({
+            label = preset,
+            on_complete = function() context.set("last_preset", last) end,
+        })
+    end
+
+    -- ULG only knows <project>/Saved/Logs: the Mac editor logs to ~/Library/Logs, set ue_log in .unlrc.json
+    local function open_log()
+        local ue_log = require("UNL.config").get("ULG").ue_log
+        if ue_log then
+            require("ULG.buf").open_console(vim.fn.expand(ue_log))
+        else
+            vim.cmd("ULG start")
+        end
+    end
+
+    -- close the ULG window when shown, else open it fresh (ULG stops tailing when the editor rotates its log)
+    local function toggle_log()
+        for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+            local ft = vim.bo[vim.api.nvim_win_get_buf(win)].filetype
+            if ft == "unreal-log" or ft == "ulg-general-log" then return require("ULG.buf").close_console() end
+        end
+        open_log()
+    end
+
+    -- open the ULG window first so the build streams into its build log tab, keeping the cursor where it was
+    local function build()
+        local win = vim.api.nvim_get_current_win()
+        open_log()
+        vim.api.nvim_set_current_win(win)
+        vim.cmd("UBT build")
     end
 
     -- <leader>u: Unreal (go-to-definition and references are left to clangd)
@@ -161,14 +226,15 @@ M.setup = function()
         { "<leader>ud", "UEP find_derived",     "[U]nreal find [D]erived classes" },
         { "<leader>up", "UEP find_parents",     "[U]nreal find [P]arent classes" },
         { "<leader>ui", "UEP add_include",      "[U]nreal add [I]nclude" },
-        { "<leader>ub", "UBT build",            "[U]nreal [B]uild" },
+        { "<leader>ub", build,                  "[U]nreal [B]uild" },
         -- picker: the chosen preset becomes the one <leader>ub builds (and the statusline label) for this session
         { "<leader>uB", "UBT build!",           "[U]nreal [B]uild, pick preset" },
         { "<leader>ux", "UBT cancel_build",     "[U]nreal cancel build ([x])" },
         { "<leader>ue", "UBT diagnostics",      "[U]nreal build [E]rrors" },
-        -- pinned preset: clangd (and the static engine index) stay on Editor Development whatever gets built;
-        -- an explicit preset is not remembered as last_preset, unlike the build! picker
-        { "<leader>uj", "UBT gen_compile_db Win64DevelopWithEditor", "[U]nreal generate compile_commands.[j]son" },
+        -- UE log + build log tabs (<Tab> switches), q closes
+        { "<leader>ul", toggle_log,             "[U]nreal toggle [L]og window" },
+        -- pinned to compile_db_preset: clangd (and the static engine index) stay on it whatever gets built
+        { "<leader>uj", gen_compile_db,         "[U]nreal generate compile_commands.[j]son" },
         -- picker, for another configuration on purpose: the chosen preset also becomes the last_preset that
         -- <leader>ub builds and the statusline shows
         { "<leader>uJ", "UBT gen_compile_db!",  "[U]nreal generate compile_commands.[j]son, pick preset" },
@@ -176,7 +242,8 @@ M.setup = function()
         { "<leader>ur", "UNL refresh",          "[U]nreal [R]efresh project scan" },
     }
     for _, map in ipairs(maps) do
-        vim.keymap.set('n', map[1], "<cmd>" .. map[2] .. "<cr>", { desc = map[3] })
+        local rhs = type(map[2]) == "function" and map[2] or "<cmd>" .. map[2] .. "<cr>"
+        vim.keymap.set('n', map[1], rhs, { desc = map[3] })
     end
 
     -- pick the preset <leader>ub/<leader>uC use (and the statusline shows) without running anything:
@@ -233,7 +300,8 @@ M.preset_label = function()
                 return require("UBT.context").get("last_preset") or require("UNL.config").get("UBT").preset_target
             end
         end)
-        label = ok and preset and ("UE " .. preset:gsub(" ", " · ")) or ""
+        -- "  nvim_testEditor Mac  Development " -> "UE nvim_testEditor·Mac·Development"
+        label = ok and preset and ("UE " .. table.concat(vim.split(vim.trim(preset), "%s+"), "·")) or ""
     end
     return label
 end

@@ -101,6 +101,8 @@ M.setup = function()
                 handler_opts                   = { border = 'rounded' },
                 hint_enable                    = false,
                 floating_window_above_cur_line = true,
+                -- default true keeps the float until BufHidden, so it survived <Esc>: close it on InsertLeave/ModeChanged
+                fix_pos                        = false,
                 toggle_key                     = '<C-s>',
                 toggle_key_flip_floatwin_setting = true,
             }, bufnr)

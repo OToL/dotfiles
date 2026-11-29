@@ -29,7 +29,8 @@ M.setup = function ()
                     { hl = 'MiniStatuslineFilename', strings = { filename } },
                     '%=', -- End left alignment
                     { hl = 'MiniStatuslineFilename', strings = { recording } },
-                    { hl = 'MiniStatuslineFileinfo', strings = { unreal, fileinfo } },
+                    -- devinfo and fileinfo share colors in catppuccin: a bar separates the preset from the file info
+                    { hl = 'MiniStatuslineFileinfo', strings = { unreal ~= '' and (unreal .. ' │') or '', fileinfo } },
                     { hl = mode_hl,                  strings = { search, location } },
                 })
             end,

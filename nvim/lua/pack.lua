@@ -81,6 +81,7 @@ vim.pack.add({
     github("taku25/UnrealDev.nvim"),         -- depends on UNL
     github("taku25/UEP.nvim"),               -- depends on UNL
     github("taku25/UBT.nvim"),               -- depends on UNL
+    github("taku25/ULG.nvim"),               -- depends on UNL
 })
 
 -- internal opt-in plugins

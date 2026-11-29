@@ -11,6 +11,7 @@ vim.keymap.set('n', "<leader>lc", "<cmd>e ~/.config<CR>", { desc = "[L]oad the [
 vim.keymap.set('n', "<leader>ln", "<cmd>e " .. utils.joinPaths(vim_config_path, "lua") .. "<CR>")
 vim.keymap.set('n', "<leader>lk", "<cmd>e " .. utils.joinPaths(vim_config_path, "lua", "keymappings.lua") .. "<CR>", { desc = "[L]oad [k]eymappings.lua" })
 vim.keymap.set('n', "<leader>lo", "<cmd>e " .. utils.joinPaths(vim_config_path, "lua", "options.lua") .. "<CR>", { desc = "[L]oad [o]options.lua" })
+vim.keymap.set('n', "<leader>lp", "<cmd>e " .. utils.joinPaths(vim_config_path, "lua", "pack.lua") .. "<CR>", { desc = "[L]oad [p]ack.lua" })
 vim.keymap.set('n', "<leader>lw", "<cmd>e ~/.config/wezterm/wezterm.lua<CR>", { desc = "[L]oad [w]ezterm config" })
 
 -- more practical insert mode exit
@@ -144,7 +145,50 @@ vim.keymap.set("n", "==", vim.lsp.buf.format, { noremap = true, silent = true })
 vim.keymap.set({ 'x', 'v' }, "=", vim.lsp.buf.format, { noremap = true, silent = true })
 
 -- buffer operations
-vim.keymap.set('n', "<leader>bd", "<cmd>bd!<CR>", { desc = "[B]uffer [D]elete" })
+-- :Bd deletes a buffer but keeps its windows: each window showing it switches to another file buffer
+-- (alternate first, then any listed normal buffer, else an empty one) instead of being closed like with :bd
+vim.api.nvim_create_user_command("Bd", function(opts)
+    local buf = opts.args ~= "" and vim.fn.bufnr(opts.args) or vim.api.nvim_get_current_buf()
+    if buf == -1 then
+        vim.notify("No matching buffer: " .. opts.args, vim.log.levels.ERROR)
+        return
+    end
+    if vim.bo[buf].modified and not opts.bang then
+        vim.notify("Buffer has unsaved changes (add ! to discard)", vim.log.levels.ERROR)
+        return
+    end
+
+    local function is_file_buf(b)
+        return b ~= buf and vim.api.nvim_buf_is_valid(b) and vim.bo[b].buflisted and vim.bo[b].buftype == ""
+    end
+
+    for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+        vim.api.nvim_win_call(win, function()
+            local alt = vim.fn.bufnr("#")
+            if not is_file_buf(alt) then
+                alt = nil
+                for _, info in ipairs(vim.fn.getbufinfo({ buflisted = 1 })) do
+                    if is_file_buf(info.bufnr) then
+                        alt = info.bufnr
+                        break
+                    end
+                end
+            end
+            if alt then
+                vim.api.nvim_win_set_buf(win, alt)
+            else
+                vim.cmd("enew")
+            end
+        end)
+    end
+
+    vim.cmd((opts.bang and "bd! " or "bd ") .. buf)
+end, { bang = true, nargs = "?", complete = "buffer", desc = "Delete buffer, keep windows" })
+
+-- typing :bd / :bd! runs :Bd (only when it is the whole command, so :bdelete and others are untouched)
+vim.cmd([[cnoreabbrev <expr> bd (getcmdtype() == ':' && getcmdline() ==# 'bd') ? 'Bd' : 'bd']])
+
+vim.keymap.set('n', "<leader>bd", "<cmd>Bd!<CR>", { desc = "[B]uffer [D]elete" })
 vim.keymap.set('n', "<leader>bf", "<cmd>Telescope current_buffer_fuzzy_find<CR>", { desc = "[B]uffer [F]uzzy find" })
 vim.keymap.set('n', "<leader>bk", function()
     local current = vim.api.nvim_get_current_buf()
