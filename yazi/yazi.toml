@@ -1,3 +1,33 @@
 # Only overrides of Yazi's built-in defaults go here; everything else comes from the preset.
 # Defaults: https://github.com/sxyazi/yazi/blob/main/yazi-config/preset/yazi-default.toml
 #:schema https://yazi-rs.github.io/schemas/yazi.json
+
+[mgr]
+linemode = "size_and_mtime"
+sort_dir_first = true
+sort_sensitive = false
+sort_by = "natural"
+
+[[mgr.prepend_keymap]]
+on   = "!"
+for  = "unix"
+run  = 'shell "$SHELL" --block'
+desc = "Open $SHELL here"
+
+# If you also using Yazi on Windows:
+[[mgr.prepend_keymap]]
+on   = "!"
+for  = "windows"
+run  = 'shell "powershell.exe" --block'
+desc = "Open PowerShell here"
+
+[opener]
+edit = [
+	{ run = "nvim %s", block = true, desc = "nvim" },
+]
+
+[[input.prepend_keymap]]
+on   = "<Esc>"
+run  = "close"
+desc = "Cancel input"
+

@@ -13,6 +13,7 @@ vim.keymap.set('n', "<leader>lk", "<cmd>e " .. utils.joinPaths(vim_config_path, 
 vim.keymap.set('n', "<leader>lo", "<cmd>e " .. utils.joinPaths(vim_config_path, "lua", "options.lua") .. "<CR>", { desc = "[L]oad [o]options.lua" })
 vim.keymap.set('n', "<leader>lp", "<cmd>e " .. utils.joinPaths(vim_config_path, "lua", "pack.lua") .. "<CR>", { desc = "[L]oad [p]ack.lua" })
 vim.keymap.set('n', "<leader>lw", "<cmd>e ~/.config/wezterm/wezterm.lua<CR>", { desc = "[L]oad [w]ezterm config" })
+vim.keymap.set('n', "<leader>ly", "<cmd>e ~/.config/yazi<CR>", { desc = "[L]oad [y]azi" })
 
 -- more practical insert mode exit
 vim.keymap.set('i', "jk", "<ESC>")

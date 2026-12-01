@@ -380,6 +380,16 @@ smart_splits.apply_to_config(config, {
   log_level = 'info',
 })
 
+-- Run `ya pkg <subcmd>` in a new tab, kept open until Enter so the output can be read.
+-- macOS/Linux go through a login shell for the same PATH reason as toggle_yazi.
+local function ya_pkg(subcmd)
+  local cmd = 'ya pkg ' .. subcmd
+  local args = wezterm.target_triple:find('windows')
+      and { 'cmd.exe', '/c', cmd .. ' & pause' }
+      or { os.getenv('SHELL') or '/bin/sh', '-lc', cmd .. '; printf "\\nPress Enter to close"; read -r _' }
+  return act.SpawnCommandInNewTab { args = args }
+end
+
 ----------------------------------------------------------
 --                  COMMAND PALETTE                      -
 ----------------------------------------------------------
@@ -448,6 +458,16 @@ wezterm.on('augment-command-palette', function(_, _)
       brief = 'Workspaces…',
       icon = 'md_briefcase_search',
       action = open_workspace_manager,
+    },
+    {
+      brief = 'Yazi: install packages',
+      icon = 'md_package_variant_closed',
+      action = ya_pkg('install'),
+    },
+    {
+      brief = 'Yazi: upgrade packages',
+      icon = 'md_update',
+      action = ya_pkg('upgrade'),
     },
   }
 end)
