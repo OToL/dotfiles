@@ -213,6 +213,17 @@ M.setup = function()
     local function build()
         local win = vim.api.nvim_get_current_win()
         open_log()
+        -- ULG's tab switch is local to ULG.buf: on the UE log tab, run its buffer-local <Tab> toggle
+        for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+            local buf = vim.api.nvim_win_get_buf(w)
+            if vim.bo[buf].filetype == "unreal-log" then
+                vim.api.nvim_win_call(w, function()
+                    local map = vim.fn.maparg("<Tab>", "n", false, true)
+                    if map.buffer == 1 and map.callback then map.callback() end
+                end)
+                break
+            end
+        end
         vim.api.nvim_set_current_win(win)
         vim.cmd("UBT build")
     end
