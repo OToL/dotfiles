@@ -12,7 +12,10 @@ M.setup = function ()
                 local diagnostics   = statusline.section_diagnostics({ trunc_width = 75 })
                 local filename      = statusline.section_filename({ trunc_width = 140 })
                 local fileinfo      = statusline.section_fileinfo({ trunc_width = 120 })
-                local location      = statusline.section_location({ trunc_width = 75 })
+                -- Explicit line/column labels and the cursor line's percentage through the file (%p);
+                -- narrow windows drop the totals and line length
+                local location      = statusline.is_truncated(75) and 'Ln %l %p%% Col %v'
+                    or 'Ln %l/%L %p%% │ Col %v/%{virtcol("$") - 1}'
                 local search        = statusline.section_searchcount({ trunc_width = 75 })
                 local unreal        = statusline.is_truncated(140) and '' or require('configs.udev').preset_label()
 

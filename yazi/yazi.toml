@@ -25,6 +25,18 @@ desc = "Open PowerShell here"
 edit = [
 	{ run = "nvim %s", block = true, desc = "nvim" },
 ]
+# runs the script in yazi's terminal and waits for a key so the output can be read
+run-script = [
+	{ run = "cmd /c %s & pause", block = true, desc = "Run", for = "windows" },
+	{ run = "sh %s; printf '\\nPress Enter to close'; read -r _", block = true, desc = "Run", for = "unix" },
+]
+
+[open]
+# O offers Run on scripts; Enter still opens nvim. Replaces the built-in text rule for these files, hence reveal.
+prepend_rules = [
+	{ url = "*.{bat,cmd}", use = [ "edit", "run-script", "reveal" ] },
+	{ url = "*.sh", use = [ "edit", "run-script", "reveal" ] },
+]
 
 [[input.prepend_keymap]]
 on   = "<Esc>"

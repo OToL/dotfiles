@@ -12,6 +12,16 @@ local config = wezterm.config_builder()
 ----------------------------------------------------------
 
 config.font_size = 10
+-- same face as Windows Terminal (WezTerm otherwise uses its bundled JetBrains Mono)
+-- Medium: FreeType draws thinner stems than WT's DirectWrite (which boosts text contrast),
+-- so at Regular the glyphs rarely reach their full colour and look washed out
+config.font = wezterm.font('JetBrainsMono Nerd Font Mono', { weight = 'Medium' })
+-- Match Windows Terminal: its default antialiasingMode is grayscale, not ClearType.
+-- HorizontalLcd gave colour fringes on every stem, which read as blur.
+config.freetype_load_target = 'Normal'
+config.freetype_render_target = 'Normal'
+-- WT packs a 10pt cell into 16px rows, WezTerm into 17px
+config.line_height = 0.94
 config.window_decorations = "RESIZE"
 config.color_scheme = 'Catppuccin Mocha'
 
@@ -29,26 +39,20 @@ end
 -- Evaluated once at load; reload config (Ctrl+Shift+R) after plugging/unplugging
 local power_mode = on_battery() and 'battery' or 'plugged'
 
--- Renderer
-config.front_end = "WebGpu" -- "OpenGL" | "WebGpu" | "Software"
-
--- Optional: pin a specific adapter/backend (see below for how to list them)
-for _, gpu in ipairs(wezterm.gui.enumerate_gpus()) do
-  if gpu.backend == "Dx12" and gpu.device_type == "DiscreteGpu" then
-    config.webgpu_preferred_adapter = gpu
-    break
-  end
-end
-
 -- Frame pacing
 config.cursor_blink_rate = 0  -- no blink = fewer redraws
 
+-- Renderer: "OpenGL" | "WebGpu" | "Software"
 if power_mode == 'battery' then
+  -- WebGpu lets the low-power (integrated) adapter be picked
+  config.front_end = "WebGpu"
   config.webgpu_power_preference = "LowPower"
   config.max_fps = 75         -- fewer frames when busy
   config.animation_fps = 1    -- disables easing animations
 else
-  config.webgpu_power_preference = "HighPerformance"
+  -- OpenGL: lower input-to-screen latency than WebGpu on Windows; it renders on the GPU driving the
+  -- display, so no discrete-to-integrated frame copy on hybrid laptops
+  config.front_end = "OpenGL"
   config.max_fps = 144        -- default 60; match your monitor
   config.animation_fps = 60
 end
