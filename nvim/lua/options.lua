@@ -46,6 +46,7 @@ vim.opt.mouse = "a"                     -- enable mouse usage
 
 vim.opt.splitbelow = true               -- force all horizontal splits to go below current window
 vim.opt.splitright = true               -- force all vertical splits to go to the right of current window
+vim.opt.equalalways = false             -- opening/closing a split (e.g. Claude toggle) doesn't resize the other windows; <C-w>= to equalize
 vim.opt.termguicolors = true            -- Enables 24-bit RGB color
 
 vim.opt.iskeyword:append("-")           -- consider string-string as whole word

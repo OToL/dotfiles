@@ -46,3 +46,13 @@ desc = "Toggle preview"
 on   = "q"
 run  = "plugin confirm-quit"
 desc = "Quit (with confirmation)"
+
+[[mgr.prepend_keymap]]
+on   = [ "g", "h" ]
+run  = "plugin start-dir"
+desc = "Go to start directory"
+
+[[mgr.prepend_keymap]]
+on   = [ "g", "~" ]
+run  = "cd ~"
+desc = "Go home"
