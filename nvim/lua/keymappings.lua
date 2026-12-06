@@ -12,8 +12,16 @@ vim.keymap.set('n', "<leader>ln", "<cmd>e " .. utils.joinPaths(vim_config_path, 
 vim.keymap.set('n', "<leader>lk", "<cmd>e " .. utils.joinPaths(vim_config_path, "lua", "keymappings.lua") .. "<CR>", { desc = "[L]oad [k]eymappings.lua" })
 vim.keymap.set('n', "<leader>lo", "<cmd>e " .. utils.joinPaths(vim_config_path, "lua", "options.lua") .. "<CR>", { desc = "[L]oad [o]options.lua" })
 vim.keymap.set('n', "<leader>lp", "<cmd>e " .. utils.joinPaths(vim_config_path, "lua", "pack.lua") .. "<CR>", { desc = "[L]oad [p]ack.lua" })
-vim.keymap.set('n', "<leader>lw", "<cmd>e ~/.config/wezterm/wezterm.lua<CR>", { desc = "[L]oad [w]ezterm config" })
-vim.keymap.set('n', "<leader>ly", "<cmd>e ~/.config/yazi<CR>", { desc = "[L]oad [y]azi" })
+-- wezterm uses ~/.wezterm.lua on Windows, ~/.config/wezterm/wezterm.lua elsewhere ($WEZTERM_CONFIG_FILE overrides both)
+local wezterm_config_path = vim.env.WEZTERM_CONFIG_FILE
+  or (vim.fn.has("win32") == 1 and "~/.wezterm.lua")
+  or "~/.config/wezterm/wezterm.lua"
+vim.keymap.set('n', "<leader>lw", function() vim.cmd.edit(wezterm_config_path) end, { desc = "[L]oad [w]ezterm config" })
+-- yazi reads %APPDATA%\yazi\config on Windows, ~/.config/yazi elsewhere ($YAZI_CONFIG_HOME overrides both)
+local yazi_config_path = vim.env.YAZI_CONFIG_HOME
+  or (vim.fn.has("win32") == 1 and utils.joinPaths(vim.env.APPDATA, "yazi", "config"))
+  or "~/.config/yazi"
+vim.keymap.set('n', "<leader>ly", function() vim.cmd.edit(yazi_config_path) end, { desc = "[L]oad [y]azi" })
 
 -- more practical insert mode exit
 vim.keymap.set('i', "jk", "<ESC>")

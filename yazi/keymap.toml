@@ -39,8 +39,13 @@ desc = "Copy files to system clipboard"
 
 [[mgr.prepend_keymap]]
 on   = "<C-p>"
-run  = "plugin toggle-pane min-preview"
+run  = "plugin toggle-side preview"
 desc = "Toggle preview"
+
+[[mgr.prepend_keymap]]
+on   = "<C-o>"
+run  = "plugin toggle-side parent"
+desc = "Toggle parent pane"
 
 [[mgr.prepend_keymap]]
 on   = "q"

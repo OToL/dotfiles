@@ -74,6 +74,7 @@ vim.pack.add({
     github("madskjeldgaard/cppman.nvim"),    -- depends on nui
     github("akinsho/bufferline.nvim"),       -- depends on webicons
     github("ray-x/lsp_signature.nvim"),
+    github("Bekaboo/dropbar.nvim"),          -- winbar breadcrumb (LSP symbols, treesitter fallback)
     github("MeanderingProgrammer/render-markdown.nvim"), -- depends on treesitter (markdown, markdown_inline), web devicons
     codeberg("andyg/leap.nvim"),
     github("coder/claudecode.nvim"),         -- Claude Code IDE integration, native terminal (no snacks)
@@ -202,6 +203,7 @@ require('smart-splits').setup(
 require("configs.marks").setup()
 
 require("configs.treesitter").setup()
+require("configs.dropbar").setup()
 
 -- In-buffer Markdown rendering (raw text shown on the cursor line / in insert mode)
 require("render-markdown").setup({
