@@ -87,10 +87,6 @@ vim.keymap.set('n', "<leader>tq", "<cmd>lua require('utils').toggle_qf()<cr>", {
 vim.keymap.set("n", "<F3>", "<cmd>lnext<CR>zz")
 vim.keymap.set("n", "<S-F3>", "<cmd>lprev<CR>zz")
 
-vim.keymap.set('n', 'zO', "<cmd>lua require('ufo').openAllFolds()<CR>")
-vim.keymap.set('n', 'zC', "<cmd>lua require('ufo').closeAllFolds()<CR>")
-vim.keymap.set('n', 'zk', "<cmd>lua require('ufo').peekFoldedLinesUnderCursor()<CR>")
-
 -- yank from cursor to the end of line
 vim.keymap.set('n', "Y", "y$")
 

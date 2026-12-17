@@ -55,11 +55,14 @@ vim.opt.completeopt = { "menu", "menuone", "noselect", "popup" }
 
 vim.cmd "set whichwrap+=h,l"            -- Allow specified keys that move the cursor left/right to move to the previous/next line when the cursor is on the first/last character in the line.
 
--- Settings required by nvim-ufo
-vim.o.foldcolumn = '1'  -- '0' is not bad
-vim.o.foldlevel = 99    -- Using ufo provider need a large value, feel free to decrease the value
+-- Folding: ranges come from vim.treesitter.foldexpr() (configs/treesitter.lua)
+vim.o.foldcolumn = '1'
+vim.o.foldlevel = 99
 vim.o.foldlevelstart = 99
 vim.o.foldenable = true
+vim.o.foldtext = ""     -- first line of the fold, with syntax highlighting
+vim.o.fillchars = "fold: ,foldopen:\u{f107},foldclose:\u{f105},foldsep: "  -- nerd font angle down / right
+
 vim.o.guifont = "JetBrainsMono Nerd Font Mono:h9"
 
 -- Same list as vim-dispatch but without 'tmux'

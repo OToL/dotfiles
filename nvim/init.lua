@@ -1,3 +1,6 @@
+-- enables a lua bytecode cache speeding up calls to `require`
+vim.loader.enable()
+
 require('vim._core.ui2').enable()
 
 require("options")

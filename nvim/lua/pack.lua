@@ -43,7 +43,6 @@ vim.pack.add({
     github("LunarVim/bigfile.nvim"),
     github("declancm/maximize.nvim"),
     -- github("lewis6991/gitsigns.nvim"),
-    github("kevinhwang91/promise-async"),
     github("chentoast/marks.nvim"),
     github("nvim-telescope/telescope-live-grep-args.nvim"),
     github("nvim-lua/plenary.nvim"),
@@ -69,7 +68,6 @@ vim.pack.add({
     github("rmccord7/p4.nvim"),              -- depends on mega.*, nio, telescope
     github("nvim-telescope/telescope.nvim"),
     github("ibhagwan/fzf-lua"),              -- file search only, see configs/fzf_lua.lua
-    github("kevinhwang91/nvim-ufo"),         -- depends on promise async
     github("echasnovski/mini.statusline"),   -- depends on web devicons
     github("madskjeldgaard/cppman.nvim"),    -- depends on nui
     github("akinsho/bufferline.nvim"),       -- depends on webicons
@@ -145,6 +143,36 @@ require("claudecode").setup({
         })
         vim.defer_fn(sel.send_current_selection, 200)
     end, { desc = "Re-send editor context to Claude" })
+    -- :restart restores its session with `edit term://...//<pid>:claude`, which starts a second claude
+    -- that claudecode doesn't manage. Wipe such buffers (this kills their job) and keep claudecode's own,
+    -- which maximize.nvim's session restore reuses. If one was wiped, the panel was open before the restart:
+    -- reopen it through claudecode with --continue (latest conversation in the cwd), keeping the focus.
+    vim.api.nvim_create_autocmd("SessionLoadPost", {
+        callback = function()
+            local terminal = require("claudecode.terminal")
+            local managed = terminal.get_active_terminal_bufnr()
+            local wiped = false
+            for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+                local name = vim.api.nvim_buf_get_name(buf):lower()
+                if buf ~= managed and vim.bo[buf].buftype == "terminal" and name:match("^term://.*//%d+:.*claude") then
+                    vim.api.nvim_buf_delete(buf, { force = true })
+                    wiped = true
+                end
+            end
+            if wiped and not managed then
+                vim.schedule(function()
+                    local win = vim.api.nvim_get_current_win()
+                    terminal.open({}, "--continue")
+                    if vim.api.nvim_win_is_valid(win) then
+                        vim.api.nvim_set_current_win(win)
+                        -- terminal.open() ran startinsert in the Claude window; it takes effect after this
+                        -- callback, i.e. in the window we just switched back to, so cancel it
+                        vim.cmd("stopinsert")
+                    end
+                end)
+            end
+        end,
+    })
 
 require('maximize').setup({
         plugins = {
@@ -184,11 +212,6 @@ require("exrc").setup({
 require("leap")
     vim.keymap.set('n', "<leader>bl", "<Plug>(leap)")
     vim.keymap.set('n', "<leader>bL", "<Plug>(leap-anywhere)")
-
-require("ufo").setup({})
-    vim.keymap.set('n', "zO", "<cmd>lua require('ufo').openAllFolds()<CR>", { desc = "Open all folds" })
-    vim.keymap.set('n', "zC", "<cmd>lua require('ufo').closeAllFolds()<CR>", { desc = "Close all folds" })
-    vim.keymap.set('n', "zk", "<cmd>lua require('ufo').peekFoldedLinesUnderCursor()<CR>", { desc = "Preview folded block" })
 
 require('smart-splits').setup(
     {

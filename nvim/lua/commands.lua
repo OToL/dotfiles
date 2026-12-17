@@ -31,9 +31,20 @@ vim.api.nvim_create_user_command('PackUpdate', function()
     vim.pack.update()
 end, {})
 
+local function pack_names(arg_lead)
+    local names = {}
+    for _, p in ipairs(vim.pack.get(nil, { info = false })) do
+        if vim.startswith(p.spec.name, arg_lead) then
+            table.insert(names, p.spec.name)
+        end
+    end
+    table.sort(names)
+    return names
+end
+
 vim.api.nvim_create_user_command('PackDelete', function(opts)
-    vim.pack.del({ opts.args })
-end, { nargs = 1 })
+    vim.pack.del(opts.fargs)
+end, { nargs = '+', complete = pack_names })
 
 vim.api.nvim_create_user_command('PackAdd', function(opts)
     vim.pack.add({ opts.args })
